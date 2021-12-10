@@ -22,6 +22,11 @@ package org.briarproject.mailbox.core.files
 import java.io.File
 
 interface FileProvider {
+    /**
+     * The root files directory.
+     * Attention: This is not guaranteed to be the parent of other files on all platforms.
+     */
+    val root: File
     val folderRoot: File
     fun getTemporaryFile(fileId: String): File
     fun getFolder(folderId: String): File

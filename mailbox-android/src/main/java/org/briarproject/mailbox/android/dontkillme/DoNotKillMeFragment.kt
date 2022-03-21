@@ -21,7 +21,7 @@ package org.briarproject.mailbox.android.dontkillme
 
 import androidx.fragment.app.activityViewModels
 import dagger.hilt.android.AndroidEntryPoint
-import org.briarproject.mailbox.android.MailboxViewModel
+import org.briarproject.mailbox.android.ui.MailboxViewModel
 
 @AndroidEntryPoint
 class DoNotKillMeFragment : AbstractDoNotKillMeFragment() {

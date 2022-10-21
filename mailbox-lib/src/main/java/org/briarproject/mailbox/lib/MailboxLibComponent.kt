@@ -20,6 +20,7 @@
 package org.briarproject.mailbox.lib
 
 import dagger.Component
+import org.briarproject.mailbox.core.tor.JavaTorModule
 import org.briarproject.mailbox.system.ProductionSystemModule
 import javax.inject.Singleton
 
@@ -28,6 +29,7 @@ import javax.inject.Singleton
     modules = [
         MailboxLibModule::class,
         ProductionSystemModule::class,
+        JavaTorModule::class,
     ]
 )
 interface MailboxLibComponent {

@@ -29,6 +29,7 @@ import org.briarproject.mailbox.core.event.DefaultEventExecutorModule
 import org.briarproject.mailbox.core.files.FileProvider
 import org.briarproject.mailbox.core.system.DefaultTaskSchedulerModule
 import org.briarproject.mailbox.core.util.LogUtils.info
+import org.briarproject.mailbox.core.util.LogUtils.warn
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory.getLogger
 import java.io.File
@@ -88,7 +89,14 @@ open class MailboxLibModule(private val customDataDir: File? = null) {
         perms.add(OWNER_READ)
         perms.add(OWNER_WRITE)
         perms.add(OWNER_EXECUTE)
-        setPosixFilePermissions(dataDir.toPath(), perms)
+        try {
+            setPosixFilePermissions(dataDir.toPath(), perms)
+        } catch (e: IOException) {
+            // Docker/Podman volumes and some bind mounts reject chmod (EPERM) even when we own the dir.
+            LOG.warn {
+                "Could not set POSIX permissions on datadir to owner-only (${dataDir.absolutePath}): ${e.message}"
+            }
+        }
 
         LOG.info { "Datadir set to: ${dataDir.absolutePath}" }
         dataDir

@@ -1,0 +1,16 @@
+# Git / IDE
+.git
+.gitignore
+.idea
+.vscode
+.cursor
+.run
+*.iml
+
+# Gradle caches and outputs (recreated by ./gradlew)
+.gradle
+**/build
+
+# CI / hosting metadata (not needed for image build)
+.gitlab-ci.yml
+.github

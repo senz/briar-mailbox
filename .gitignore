@@ -26,6 +26,9 @@ local.properties
 !.idea/copyright/
 !.idea/dictionaries/briar.xml
 .gradle
+.venv/
+__pycache__/
+*.egg-info/
 build/
 captures
 *.iml

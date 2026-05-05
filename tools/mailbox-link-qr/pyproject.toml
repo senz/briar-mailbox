@@ -1,0 +1,19 @@
+[project]
+name = "mailbox-link-qr"
+version = "0.1.0"
+description = "Generate Briar mailbox setup QR (PNG) from a briar-mailbox:// link"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "segno>=1.6.0",
+]
+
+[project.scripts]
+mailbox-link-qr = "mailbox_link_qr:main"
+
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["mailbox_link_qr"]

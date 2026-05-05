@@ -1,0 +1,40 @@
+# Hardened OCI image: non-root, JRE-only runtime, pinned base images, data under /data.
+# Build: podman build -f Containerfile.hardened -t briar/mailbox:hardened .
+#        docker build -f Containerfile.hardened -t briar/mailbox:hardened .
+
+FROM eclipse-temurin:11-jdk-jammy@sha256:09f40525d355a412cf7bd687931fdd6711f7d3e8e8d27886f2b86e3f6e344f1e AS build
+
+WORKDIR /mailbox
+COPY . /mailbox
+RUN ./gradlew --no-daemon x86LinuxJar
+
+FROM eclipse-temurin:11-jre-jammy@sha256:2e02672c6ef67a09a0886b4a4e9e8e0516c67d5de14f7c26e67662717b1826a9
+
+ARG MAILBOX_UID=1000
+ARG MAILBOX_GID=1000
+
+RUN set -eux; \
+    groupadd -g "${MAILBOX_GID}" mailbox; \
+    useradd --no-log-init -u "${MAILBOX_UID}" -g mailbox -s /usr/sbin/nologin \
+        -d /data -M mailbox; \
+    mkdir -p /mailbox /data; \
+    chown -R mailbox:mailbox /mailbox /data
+
+# MailboxLibModule: uses XDG_DATA_HOME/briar-mailbox (parent dir must exist).
+ENV XDG_DATA_HOME=/data \
+    HOME=/data \
+    TMPDIR=/data/tmp \
+    JAVA_TOOL_OPTIONS="-Djava.security.egd=file:/dev/./urandom -Djava.io.tmpdir=/data/tmp"
+
+VOLUME ["/data"]
+
+WORKDIR /mailbox
+
+COPY --from=build --chown=mailbox:mailbox \
+    /mailbox/mailbox-cli/build/libs/mailbox-cli-linux-x86_64.jar \
+    /mailbox/mailbox-cli-linux-x86_64.jar
+
+USER mailbox:mailbox
+
+# Writable volume may be empty: ensure tmp for JVM / libraries.
+CMD ["/bin/sh", "-ec", "mkdir -p /data/tmp && exec java -jar /mailbox/mailbox-cli-linux-x86_64.jar"]

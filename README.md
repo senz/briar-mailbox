@@ -107,6 +107,66 @@ And run with
     docker volume create briar-mailbox-1
     docker run --name briar-mailbox --volume briar-mailbox-1:/root briar/mailbox
 
+To scan setup from **Briar Android** when the terminal ASCII QR is unreadable, use the small `uv` tool in [tools/mailbox-link-qr](tools/mailbox-link-qr/README.md): it turns the printed `briar-mailbox://…` link into a PNG QR with the same binary payload as the mailbox.
+
+### Hardened image (`Containerfile.hardened`)
+
+The hardened image runs the process as a non-root user (`mailbox`, UID/GID 1000),
+uses a **JRE-only** runtime image pinned by digest, stores mailbox data under
+`/data` (via `XDG_DATA_HOME=/data`, i.e. `.../briar-mailbox` inside that tree),
+and creates `/data/tmp` at startup for JVM temporary files (needed with a
+read-only root filesystem).
+
+Build:
+
+    docker build -f Containerfile.hardened -t briar/mailbox:hardened .
+
+Or with Podman:
+
+    podman build -f Containerfile.hardened -t briar/mailbox:hardened .
+
+Run locally with a smaller attack surface (writable data only on the volume;
+root filesystem read-only; no extra Linux capabilities; no new privileges):
+
+    docker volume create briar-mailbox-data
+    docker run --name briar-mailbox-hardened \
+      --read-only \
+      --security-opt=no-new-privileges:true \
+      --cap-drop=ALL \
+      --user 1000:1000 \
+      --volume briar-mailbox-data:/data \
+      briar/mailbox:hardened
+
+Example Kubernetes `securityContext` (adjust names/labels as needed; mount a
+PVC or `emptyDir` at `/data` for persistence):
+
+```yaml
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: briar-mailbox
+      image: briar/mailbox:hardened
+      imagePullPolicy: IfNotPresent
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: mailbox-data
+          mountPath: /data
+  volumes:
+    - name: mailbox-data
+      persistentVolumeClaim:
+        claimName: briar-mailbox-pvc
+```
+
 ## Donate 
 [![Donate using Liberapay](https://briarproject.org/img/liberapay.svg)](https://liberapay.com/Briar/donate) [![Flattr this](https://briarproject.org/img/flattr-badge-large.png "Flattr this")](https://flattr.com/t/592836/)   
 Bitcoin and BCH: 1NZCKkUCtJV2U2Y9hDb9uq8S7ksFCFGR6K

@@ -28,6 +28,8 @@ import com.github.ajalt.clikt.parameters.options.option
 import org.briarproject.mailbox.core.system.InvalidIdException
 import org.briarproject.mailbox.lib.Mailbox
 import org.slf4j.LoggerFactory.getLogger
+import java.nio.file.Files
+import java.nio.file.Paths
 
 class Main : CliktCommand(
     name = "briar-mailbox",
@@ -51,6 +53,8 @@ class Main : CliktCommand(
     private val setupToken: String? by option("--setup-token", hidden = true)
 
     override fun run() {
+        ensureTmpDirFromEnv()
+
         // logging
         val levelNamed = when {
             trace -> Level.TRACE
@@ -79,6 +83,21 @@ class Main : CliktCommand(
             mailbox.getSystem().exit(0)
         }
         startLifecycle(mailbox)
+    }
+
+    /**
+     * Distroless images have no shell — cannot mkdir in CMD. Ensures TMPDIR / JVM tmp exists early.
+     */
+    private fun ensureTmpDirFromEnv() {
+        val tmp = System.getenv("TMPDIR")?.takeIf { it.isNotBlank() }
+            ?: System.getProperty("java.io.tmpdir")?.takeIf { it.isNotBlank() }
+            ?: return
+        try {
+            Files.createDirectories(Paths.get(tmp))
+            System.setProperty("java.io.tmpdir", tmp)
+        } catch (e: Exception) {
+            System.err.println("Warning: could not create TMPDIR at $tmp: ${e.message}")
+        }
     }
 
     private fun startLifecycle(mailbox: Mailbox) {

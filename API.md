@@ -39,6 +39,7 @@ a list of API versions that the Mailbox supports. Response example:
 ```
 
 If the token has already been used then the call returns `401 Unauthorized` and Briar should tell the user to reset/wipe the mailbox and try again.
+The same `401 Unauthorized` response is returned for a duplicate in-flight pairing attempt: if two clients race with the same setup token, exactly one receives `201 Created` and the others see `401 Unauthorized` once the first has completed.
 
 After a successful response, Briar performs the requests it does on each new connection to the mailbox, e.g. syncing contacts.
 If Briar crashes after the mailbox processes the pairing call, but before Briar receives the reply, then after restarting Briar the user should be led through the steps to wipe the mailbox and start again, whenever the user visits the mailbox status screen.

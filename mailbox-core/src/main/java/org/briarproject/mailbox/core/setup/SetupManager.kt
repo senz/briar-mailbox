@@ -25,6 +25,7 @@ import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.briarproject.mailbox.core.db.Database
 import org.briarproject.mailbox.core.db.DbException
 import org.briarproject.mailbox.core.db.Transaction
 import org.briarproject.mailbox.core.files.FileManager
@@ -33,6 +34,9 @@ import org.briarproject.mailbox.core.lifecycle.LifecycleManager.LifecycleState.R
 import org.briarproject.mailbox.core.lifecycle.LifecycleManager.OpenDatabaseHook
 import org.briarproject.mailbox.core.server.AuthException
 import org.briarproject.mailbox.core.server.AuthManager
+import org.briarproject.mailbox.core.server.MailboxPrincipal
+import org.briarproject.mailbox.core.server.MailboxPrincipal.SetupPrincipal
+import org.briarproject.mailbox.core.settings.MetadataManager
 import org.briarproject.mailbox.core.settings.MailboxVersion
 import org.briarproject.mailbox.core.settings.MetadataManager.Companion.SUPPORTED_VERSIONS
 import org.briarproject.mailbox.core.settings.Settings
@@ -76,12 +80,23 @@ interface SetupManager : OpenDatabaseHook {
 
     @Throws(DbException::class)
     fun getOwnerToken(txn: Transaction): String?
+
+    /**
+     * Atomically completes pairing: succeeds only while the stored setup token equals
+     * [expectedSetupToken] and no owner token exists yet. Prevents concurrent [PUT]/setup races.
+     *
+     * @return the new owner token if this invocation performed the transition, or `null` if setup
+     * was already finalized (another request won the race).
+     */
+    @Throws(DbException::class)
+    fun tryFinalizeSetup(expectedSetupToken: String): String?
 }
 
 class SetupManagerImpl @Inject constructor(
     private val randomIdManager: RandomIdManager,
     private val settingsManager: SettingsManager,
     private val fileManager: FileManager,
+    private val db: Database,
 ) : SetupManager {
 
     override val hasDb: Boolean get() = fileManager.hasDbFile()
@@ -132,12 +147,30 @@ class SetupManagerImpl @Inject constructor(
         return settings[SETTINGS_OWNER_TOKEN]
     }
 
+    @Throws(DbException::class)
+    override fun tryFinalizeSetup(expectedSetupToken: String): String? {
+        randomIdManager.assertIsRandomId(expectedSetupToken)
+        return db.write { txn ->
+            val settings = settingsManager.getSettings(txn, SETTINGS_NAMESPACE_OWNER)
+            if (settings[SETTINGS_OWNER_TOKEN] != null) return@write null
+            val currentSetup = settings[SETTINGS_SETUP_TOKEN]
+            if (currentSetup != expectedSetupToken) return@write null
+            val newOwnerToken = randomIdManager.getNewRandomId()
+            val merged = Settings()
+            merged[SETTINGS_SETUP_TOKEN] = null
+            merged[SETTINGS_OWNER_TOKEN] = newOwnerToken
+            db.mergeSettings(txn, merged, SETTINGS_NAMESPACE_OWNER)
+            _setupComplete.value = TRUE
+            newOwnerToken
+        }
+    }
+
 }
 
 class SetupRouteManager @Inject constructor(
     private val authManager: AuthManager,
     private val setupManager: SetupManager,
-    private val randomIdManager: RandomIdManager,
+    private val metadataManager: MetadataManager,
 ) {
     /**
      * Handler for `PUT /setup` API endpoint.
@@ -146,11 +179,19 @@ class SetupRouteManager @Inject constructor(
      */
     @Throws(AuthException::class)
     suspend fun onSetupRequest(call: ApplicationCall) {
-        authManager.assertIsSetup(call.principal())
+        val principal = call.principal() as MailboxPrincipal?
+        authManager.assertIsSetup(principal)
+        val setupToken = (principal as SetupPrincipal).setupToken
 
-        // set new owner token and clear single-use setup token
-        val ownerToken = randomIdManager.getNewRandomId()
-        setupManager.setToken(null, ownerToken)
+        val ownerToken =
+            setupManager.tryFinalizeSetup(setupToken)
+                ?: run {
+                    call.respond(HttpStatusCode.Unauthorized)
+                    return
+                }
+
+        metadataManager.onOwnerConnected()
+
         val response = SetupResponse(ownerToken, SUPPORTED_VERSIONS)
 
         call.respond(HttpStatusCode.Created, response)

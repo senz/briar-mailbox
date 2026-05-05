@@ -82,7 +82,7 @@ class AuthManagerTest {
             every { setupManager.getSetupToken(txn) } returns id
         }
 
-        assertEquals(SetupPrincipal, authManager.getPrincipal(id))
+        assertEquals(SetupPrincipal(id), authManager.getPrincipal(id))
     }
 
     @Test

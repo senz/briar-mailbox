@@ -51,7 +51,7 @@ class AuthManager @Inject constructor(
             when {
                 contact != null -> ContactPrincipal(contact)
                 setupManager.getOwnerToken(txn) == token -> OwnerPrincipal
-                setupManager.getSetupToken(txn) == token -> SetupPrincipal
+                setupManager.getSetupToken(txn) == token -> SetupPrincipal(token)
                 else -> null
             }
         }
@@ -111,14 +111,12 @@ class AuthManager @Inject constructor(
     @Throws(AuthException::class)
     fun assertIsSetup(principal: MailboxPrincipal?) {
         if (principal !is SetupPrincipal) throw AuthException()
-        // setting up as SetupPrincipal counts as an owner connection
-        metadataManager.onOwnerConnected()
     }
 
 }
 
 sealed class MailboxPrincipal : Principal {
-    object SetupPrincipal : MailboxPrincipal()
+    data class SetupPrincipal(val setupToken: String) : MailboxPrincipal()
     object OwnerPrincipal : MailboxPrincipal()
     data class ContactPrincipal(val contact: Contact) : MailboxPrincipal()
 }

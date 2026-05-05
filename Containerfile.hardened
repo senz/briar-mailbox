@@ -1,6 +1,9 @@
-# Hardened OCI image: non-root, JRE-only runtime, pinned base images, data under /data.
+# Hardened OCI image: Eclipse Temurin 21 JRE copied into Google Distroless (nonroot).
+# No shell at runtime — TMPDIR is created by the CLI when missing (see mailbox-cli Main.kt).
 # Build: podman build -f Containerfile.hardened -t briar/mailbox:hardened .
 #        docker build -f Containerfile.hardened -t briar/mailbox:hardened .
+#
+# Runtime user: Distroless nonroot (UID/GID 65532). Use --user 65532:65532 explicitly if needed.
 
 FROM eclipse-temurin:11-jdk-jammy@sha256:09f40525d355a412cf7bd687931fdd6711f7d3e8e8d27886f2b86e3f6e344f1e AS build
 
@@ -8,33 +11,29 @@ WORKDIR /mailbox
 COPY . /mailbox
 RUN ./gradlew --no-daemon x86LinuxJar
 
-FROM eclipse-temurin:11-jre-jammy@sha256:2e02672c6ef67a09a0886b4a4e9e8e0516c67d5de14f7c26e67662717b1826a9
+# Supplier-only: Temurin 21 JRE (Ubuntu Noble). Tag "21-jre-bookworm" is not published for this image.
+FROM eclipse-temurin:21-jre-noble@sha256:420374e45e8e9dce3057e768c87a3e8ba58e815049511d8df95ca88a041ec82b AS temurin-jre
 
-ARG MAILBOX_UID=1000
-ARG MAILBOX_GID=1000
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:e2d29aec8061843706b7e484c444f78fafb05bfe47745505252b1769a05d14f1
 
-RUN set -eux; \
-    groupadd -g "${MAILBOX_GID}" mailbox; \
-    useradd --no-log-init -u "${MAILBOX_UID}" -g mailbox -s /usr/sbin/nologin \
-        -d /data -M mailbox; \
-    mkdir -p /mailbox /data; \
-    chown -R mailbox:mailbox /mailbox /data
+COPY --from=temurin-jre /opt/java/openjdk /opt/java/openjdk
 
 # MailboxLibModule: uses XDG_DATA_HOME/briar-mailbox (parent dir must exist).
-ENV XDG_DATA_HOME=/data \
+ENV JAVA_HOME=/opt/java/openjdk \
+    PATH=/opt/java/openjdk/bin:/usr/bin:/bin \
+    XDG_DATA_HOME=/data \
     HOME=/data \
     TMPDIR=/data/tmp \
-    JAVA_TOOL_OPTIONS="-Djava.security.egd=file:/dev/./urandom -Djava.io.tmpdir=/data/tmp"
+    JAVA_TOOL_OPTIONS="-Djava.security.egd=file:/dev/./urandom"
 
 VOLUME ["/data"]
 
 WORKDIR /mailbox
 
-COPY --from=build --chown=mailbox:mailbox \
+COPY --from=build --chown=65532:65532 \
     /mailbox/mailbox-cli/build/libs/mailbox-cli-linux-x86_64.jar \
     /mailbox/mailbox-cli-linux-x86_64.jar
 
-USER mailbox:mailbox
+USER 65532:65532
 
-# Writable volume may be empty: ensure tmp for JVM / libraries.
-CMD ["/bin/sh", "-ec", "mkdir -p /data/tmp && exec java -jar /mailbox/mailbox-cli-linux-x86_64.jar"]
+ENTRYPOINT ["/opt/java/openjdk/bin/java", "-jar", "/mailbox/mailbox-cli-linux-x86_64.jar"]

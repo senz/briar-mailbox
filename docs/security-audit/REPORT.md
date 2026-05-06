@@ -47,21 +47,21 @@
 
 Commands (see [`tools/security-audit/run-scanners.sh`](../../tools/security-audit/run-scanners.sh)):
 
-| Tool | Command |
-|------|---------|
-| Trivy (filesystem) | `trivy fs --severity HIGH,CRITICAL .` |
-| OSV Scanner | `osv-scanner -r .` |
-| Gradle insight | `./gradlew :mailbox-core:dependencyInsight --dependency h2database` |
+| Tool              | Command                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| Trivy (filesystem) | `trivy fs --severity HIGH,CRITICAL .`                       |
+| OSV Scanner        | `osv-scanner -r .`                                          |
+| Gradle insight     | `./gradlew :mailbox-core:dependencyInsight --dependency h2database` |
 
 **High-priority coordinates** (verify against NVD / GitHub Advisory):
 
-| Dependency | Declared |
-|-------------|----------|
-| `com.h2database:h2` | `1.4.192` ([`mailbox-core/build.gradle`](../../mailbox-core/build.gradle)) |
-| `com.fasterxml.jackson.core:jackson-databind` | `2.13.5` (strictly pinned) |
-| `ch.qos.logback:logback-classic` | `1.4.5` ([`mailbox-cli/build.gradle`](../../mailbox-cli/build.gradle)) |
-| `io.ktor` | `2.3.1` |
-| Kotlin | `1.7.22` ([`gradle/variables.gradle`](../../gradle/variables.gradle)) |
+| Dependency                                 | Declared                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `com.h2database:h2`                         | `1.4.192` ([`mailbox-core/build.gradle`](../../mailbox-core/build.gradle)) |
+| `com.fasterxml.jackson.core:jackson-databind` | `2.13.5` (strictly pinned)                                       |
+| `ch.qos.logback:logback-classic`            | `1.4.5` ([`mailbox-cli/build.gradle`](../../mailbox-cli/build.gradle)) |
+| `io.ktor`                                   | `2.3.1`                                                          |
+| Kotlin                                      | `1.7.22` ([`gradle/variables.gradle`](../../gradle/variables.gradle)) |
 
 **Tor Linux JAR verification (Maven coordinate):**
 
@@ -104,13 +104,13 @@ Run: `./gradlew :mailbox-core:test`
 
 ### [`Dockerfile`](../../Dockerfile) vs [`Containerfile.hardened`](../../Containerfile.hardened)
 
-| Aspect | Dockerfile | Containerfile.hardened |
-|--------|-------------|-------------------------|
-| User | implicit **root** | Distroless **nonroot** (**65532:65532**) |
-| Base image pins | unpinned tags | **SHA256 digests** (build JDK, Temurin JRE supplier, distroless runtime) |
-| JDK vs JRE | full JDK runtime | **Build:** JDK 11 (fat jar). **Runtime:** Temurin **21** JRE tree copied into **Distroless** — no package manager, **no shell** |
-| Data dir | `/root`-ish layout | **`/data`**, **`XDG_DATA_HOME`**, **`TMPDIR=/data/tmp`** |
-| Writable tmp | default | CLI **`ensureTmpDirFromEnv()`** in [`mailbox-cli/.../Main.kt`](../../mailbox-cli/src/main/java/org/briarproject/mailbox/cli/Main.kt) creates `/data/tmp`; runtime **`ENTRYPOINT`** is `java -jar` only (no `/bin/sh`) |
+| Aspect        | Dockerfile         | Containerfile.hardened |
+| ------------- | ------------------ | ---------------------- |
+| User          | implicit **root**  | Distroless **nonroot** (**65532:65532**) |
+| Base image pins | unpinned tags    | **SHA256 digests** (build JDK, Temurin JRE supplier, distroless runtime) |
+| JDK vs JRE    | full JDK runtime   | **Build:** JDK 11 (fat jar). **Runtime:** Temurin **21** JRE tree copied into **Distroless** — no package manager, **no shell** |
+| Data dir      | `/root`-ish layout | **`/data`**, **`XDG_DATA_HOME`**, **`TMPDIR=/data/tmp`** |
+| Writable tmp  | default            | CLI **`ensureTmpDirFromEnv()`** in [`mailbox-cli/.../Main.kt`](../../mailbox-cli/src/main/java/org/briarproject/mailbox/cli/Main.kt) creates `/data/tmp`; runtime **`ENTRYPOINT`** is `java -jar` only (no `/bin/sh`) |
 
 **Hardened runtime composition** ([`Containerfile.hardened`](../../Containerfile.hardened)):
 

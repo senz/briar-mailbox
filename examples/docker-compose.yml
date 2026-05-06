@@ -1,0 +1,35 @@
+# Briar Mailbox (hardened image) — example Compose file.
+#
+# Runbooks (copy/paste procedures):
+#   - Local: ../docs/runbooks/run-docker-compose.md
+#   - Portainer Stack: ../docs/runbooks/deploy-portainer-stack.md
+#   - TrueNAS Custom App: ../docs/runbooks/deploy-truenas-custom-app.md
+#
+# No `ports:` — the mailbox is reached via Tor (onion), not by publishing HTTP on the host.
+# Before the first `up`, fix ownership on a fresh named volume (UID/GID 65532 on /data); see
+# `run-docker-compose.md` or `../docs/runbooks/build-hardened-container.md` (Prepare volume).
+#
+# This file is valid as a Portainer Stack (same Compose schema).
+#
+# To build the image locally instead of using `image:`, uncomment `build` under `mailbox:`.
+# From the repository root: docker compose -f examples/docker-compose.yml build
+
+services:
+  mailbox:
+    image: briar/mailbox:hardened
+    # build:
+    #   context: ..
+    #   dockerfile: Containerfile.hardened
+    restart: unless-stopped
+    read_only: true
+    user: "65532:65532"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - mailbox_data:/data
+
+volumes:
+  mailbox_data:
+    name: briar-mailbox-compose-data

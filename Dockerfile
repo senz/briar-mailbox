@@ -1,7 +1,7 @@
 FROM eclipse-temurin:11 AS build
 WORKDIR /mailbox
 COPY . /mailbox
-RUN ./gradlew x86LinuxJar 
+RUN ./gradlew x86LinuxJar
 
 
 FROM eclipse-temurin:11

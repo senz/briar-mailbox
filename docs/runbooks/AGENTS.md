@@ -31,3 +31,6 @@ tags: [container, hardened, distroless]
 ## Runbooks
 
 - [Build hardened container](build-hardened-container.md): build and run the hardened container safely.
+- [Run Docker Compose](run-docker-compose.md): local deployment using the example Compose file under the repository `examples/` directory.
+- [Deploy Portainer stack](deploy-portainer-stack.md): same Compose file as a Portainer Stack.
+- [Deploy TrueNAS Custom App](deploy-truenas-custom-app.md): TrueNAS SCALE via Custom App / container image.

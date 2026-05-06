@@ -11,7 +11,7 @@ git fetch origin
 git log --oneline origin/main..HEAD
 ```
 
-## Current divergences (6 commits)
+## Current divergences (7 commits)
 
 > Ordering here is oldest-to-newest by local history for easier rebasing.
 
@@ -60,3 +60,10 @@ git log --oneline origin/main..HEAD
 - **Why**: maintain a transparent, project-local record of security findings and supply-chain posture.
 - **Upstream status**: fork-local (some content may be upstreamable depending on upstream policy).
 - **Touched**: `docs/security-audit/`, `tools/security-audit/`.
+
+### `2170e1c` — ci: GitHub Actions push hardened image to GHCR
+
+- **What changed**: added `.github/workflows/hardened-container.yml` to build `Containerfile.hardened` on pushes to `hardening`, publish to `ghcr.io`, attach BuildKit SBOM/provenance, Syft SPDX SBOM, and GitHub attestations (including registry push).
+- **Why**: automate publishing of the hardened image on GitHub with SBOM and provenance aligned with supply-chain best practices.
+- **Upstream status**: fork-local (GitHub-specific; upstream uses GitLab CI).
+- **Touched**: `.github/workflows/hardened-container.yml`.
